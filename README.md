@@ -12,6 +12,8 @@ Al finalizar, añade notas por fila y genera el PDF. El diseño mantiene dos col
 
 El análisis es intensivo y puede tardar muchos minutos. Mantén la pestaña abierta y el dispositivo conectado a la corriente. Los navegadores móviles pueden suspender las pestañas en segundo plano. El botón **Cancelar análisis** detiene el motor. Si no se completa ninguna profundidad con todas las opciones, se muestra un error en lugar de dar una valoración incompleta.
 
+El límite de búsqueda lo gestiona Stockfish. Si el motor no confirma el final en 15 segundos adicionales, se reinicia y se utiliza la última profundidad completa recibida, indicando el incidente en pantalla. El reinicio puede alargar la espera, pero no amplía el tiempo de búsqueda configurado.
+
 ## Desarrollo
 
 Con Node.js 20.19+ o 22.12+:

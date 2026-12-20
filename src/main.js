@@ -49,6 +49,7 @@ $("pgn-file").addEventListener("change", async event => {
   try {
     $("pgn").value = await file.text();
     $("error").textContent = "";
+    $("engine-notice").textContent = "";
   } catch (error) {
     $("error").textContent = `No se pudo leer el archivo: ${error.message}`;
   }
@@ -88,6 +89,14 @@ $("analyze").addEventListener("click", async () => {
     await engine.init();
     const analyzed = [];
     let completed = 0;
+    let recoveries = 0;
+    const reportRecovery = result => {
+      if (result.recovered) {
+        recoveries++;
+        $("engine-notice").textContent = `Stockfish tardó en responder ${recoveries} ${recoveries === 1 ? "vez" : "veces"}. Se ha utilizado el último análisis completo disponible y se ha reiniciado el motor.`;
+      }
+      return result.lines;
+    };
     for (const { move, theory } of selected) {
       if (theory) {
         analyzed.push({ ...move, theory: true });
@@ -97,14 +106,14 @@ $("analyze").addEventListener("click", async () => {
         $("progress-text").textContent = `Jugada ${completed + 1} de ${total} (${move.color === "w" ? "blancas" : "negras"} ${move.san}) · ${kind} · profundidad ${depth}`;
       };
       progress("analizando alternativas", 0);
-      const lines = await engine.analyze(move.before, Math.min(6, legalCount(move.before)), depth => progress("analizando alternativas", depth));
+      const lines = reportRecovery(await engine.analyze(move.before, Math.min(6, legalCount(move.before)), depth => progress("analizando alternativas", depth)));
       const result = classify(lines, move);
       let score = terminalScore(move.after);
       let scoreDepth = null;
       if (!score && result.line) score = toWhite(result.line.score, move.color);
       if (!score) {
         progress("valorando jugada fuera de las alternativas", 0);
-        const after = await engine.analyze(move.after, 1, depth => progress("valorando jugada fuera de las alternativas", depth));
+        const after = reportRecovery(await engine.analyze(move.after, 1, depth => progress("valorando jugada fuera de las alternativas", depth)));
         score = toWhite(after[0].score, move.color === "w" ? "b" : "w");
         scoreDepth = after[0].depth;
       }

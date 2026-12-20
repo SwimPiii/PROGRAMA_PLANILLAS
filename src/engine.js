@@ -24,9 +24,13 @@ export function engineLines(count) {
 
 export class Engine {
   constructor(url) {
-    this.worker = new Worker(url);
+    this.url = url;
     this.waiter = null;
     this.failed = null;
+    this.createWorker();
+  }
+  createWorker() {
+    this.worker = new Worker(this.url);
     this.worker.onmessage = event => {
       for (const line of String(event.data).split(/\r?\n/)) {
         if (this.waiter) this.waiter.line(line);
@@ -40,7 +44,14 @@ export class Engine {
   }
   stop() {
     this.fail(new Error("Análisis cancelado."));
+    this.discardWorker();
+  }
+  discardWorker() {
+    if (!this.worker) return;
+    this.worker.onmessage = null;
+    this.worker.onerror = null;
     this.worker.terminate();
+    this.worker = null;
   }
   commandUntil(command, expected) {
     if (this.failed) return Promise.reject(this.failed);
@@ -59,44 +70,41 @@ export class Engine {
     await this.commandUntil("uci", "uciok");
     await this.commandUntil("isready", "readyok");
   }
-  analyze(fen, count, onDepth) {
-    if (this.failed) return Promise.reject(this.failed);
+  async analyze(fen, count, onDepth) {
+    if (this.failed) throw this.failed;
+    if (!this.worker) {
+      this.createWorker();
+      await this.init();
+    }
     const collector = engineLines(count);
     return new Promise((resolve, reject) => {
-      let stopped = false;
-      let timeout;
       let guard;
       const finish = (error, value) => {
-        clearTimeout(timeout);
         clearTimeout(guard);
         this.waiter = null;
         if (error) reject(error); else resolve(value);
-      };
-      const stop = () => {
-        if (stopped) return;
-        stopped = true;
-        this.worker.postMessage("stop");
-        guard = setTimeout(() => finish(new Error("Stockfish no respondió al detener el análisis.")), 5000);
       };
       this.waiter = {
         line: line => {
           collector.add(line);
           const result = collector.result();
-          if (result) {
-            onDepth(result[0].depth);
-            if (result[0].depth >= 20) stop();
-          }
+          if (result) onDepth(result[0].depth);
           if (line.startsWith("bestmove ")) {
             if (!result) finish(new Error("Stockfish no completó todas las alternativas dentro del tiempo disponible."));
-            else finish(null, result);
+            else finish(null, { lines: result, recovered: false });
           }
         },
         reject: error => finish(error)
       };
+      guard = setTimeout(() => {
+        const result = collector.result();
+        this.discardWorker();
+        if (!result) finish(new Error("Stockfish no completó todas las alternativas dentro del tiempo disponible."));
+        else finish(null, { lines: result, recovered: true });
+      }, 35000);
       this.worker.postMessage(`setoption name MultiPV value ${count}`);
       this.worker.postMessage(`position fen ${fen}`);
-      this.worker.postMessage("go infinite");
-      timeout = setTimeout(stop, 20000);
+      this.worker.postMessage("go movetime 20000 depth 20");
     });
   }
 }
