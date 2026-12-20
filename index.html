@@ -21,7 +21,7 @@
         <label for="start-move">ANALIZAR DESDE LA JUGADA Nº</label>
         <input id="start-move" type="number" min="1" step="1" value="1" inputmode="numeric">
         <p class="hint">Las jugadas anteriores se incluirán como teoría, sin analizarlas. Se analizan ambos bandos desde el número elegido.</p>
-        <p class="hint">Hasta 20 segundos por posición, profundidad objetivo 20 y hasta 6 alternativas. Puede tardar bastante, especialmente en un móvil.</p>
+        <p class="hint">Hasta 30 segundos por posición, profundidad objetivo 20 y hasta 6 alternativas. Puede tardar bastante, especialmente en un móvil.</p>
         <div class="actions"><button id="analyze" type="button">Analizar partida</button><button id="cancel" class="secondary" type="button" hidden>Cancelar análisis</button></div>
         <div id="progress-box" hidden><label for="progress">PROGRESO DEL ANÁLISIS</label><progress id="progress" max="1" value="0"></progress><p id="progress-text" aria-live="polite"></p></div>
         <p id="engine-notice" class="hint" role="status"></p>
@@ -30,6 +30,7 @@
       <section id="preview" class="card" hidden>
         <h2>2. Revisa y añade tus notas</h2>
         <p>La evaluación es siempre desde las blancas: + favorece a blancas y − a negras. La opción es el puesto de la jugada entre las hasta seis analizadas / número de opciones que aguantan.</p>
+        <p class="hint">Cada posición se analiza por separado. Sus valoraciones son estimaciones y pueden variar entre jugadas incluso si ambas son la primera opción.</p>
         <p class="hint">Una opción aguanta si no deja al rival una ventaja de 0,90 o más. «Fuera/2» indica que no estaba entre las seis; «1/0», que era la mejor aunque ninguna aguantaba. Un mate a favor aguanta; un mate en contra no.</p>
         <div id="metadata" class="metadata"></div>
         <div class="table-wrap">

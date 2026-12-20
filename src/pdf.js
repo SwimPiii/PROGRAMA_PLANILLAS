@@ -3,6 +3,26 @@ import { formatScore, optionLabel } from "./chess-analysis.js";
 
 const safe = value => String(value ?? "").replaceAll("—", "-").replaceAll("−", "-").replaceAll("½", "1/2");
 
+export async function savePdf(pdf, browser = window) {
+  const filename = "planilla-ajedrez.pdf";
+  if (!browser.showSaveFilePicker) {
+    pdf.save(filename);
+    return "Se ha solicitado la descarga del PDF.";
+  }
+  try {
+    const handle = await browser.showSaveFilePicker({ suggestedName: filename, types: [{ description: "Documento PDF", accept: { "application/pdf": [".pdf"] } }] });
+    const writable = await handle.createWritable();
+    await writable.write(pdf.output("blob"));
+    await writable.close();
+    return "PDF guardado.";
+  } catch (error) {
+    if (error.name === "AbortError") return "Guardado cancelado.";
+    if (error.name !== "NotAllowedError" && error.name !== "SecurityError" && error.name !== "NotSupportedError") throw error;
+    pdf.save(filename);
+    return "No se pudo escribir en la ubicación elegida; se ha solicitado la descarga del PDF. El archivo elegido podría haber quedado vacío.";
+  }
+}
+
 export function createPdf(headers, rows) {
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
   const width = doc.internal.pageSize.getWidth(), height = doc.internal.pageSize.getHeight();
@@ -18,7 +38,7 @@ export function createPdf(headers, rows) {
     const right = `Fecha: ${headers.Date || "-"}   |   Ritmo: ${headers.TimeControl || "-"}   |   Resultado: ${headers.Result || "*"}`;
     doc.text(safe(left), margin, 16, { maxWidth: width - 2 * margin });
     doc.text(safe(right), margin, 21, { maxWidth: width - 2 * margin });
-    doc.text(safe(`Apertura / ECO: ${headers.Opening || "-"} / ${headers.ECO || "-"}   |   Stockfish: hasta 20 s, profundidad objetivo 20`), margin, 26, { maxWidth: width - 2 * margin });
+    doc.text(safe(`Apertura / ECO: ${headers.Opening || "-"} / ${headers.ECO || "-"}   |   Stockfish: hasta 30 s, profundidad objetivo 20`), margin, 26, { maxWidth: width - 2 * margin });
     doc.text("Ev.: valoración para blancas. Opción: puesto / opciones que aguantan (ventaja rival menor de 0,90).", margin, 31);
     y = 35;
   }

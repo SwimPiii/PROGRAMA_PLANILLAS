@@ -34,7 +34,7 @@ test("uses a bounded search and accepts the engine's complete result", async t =
   const engine = await setup(t);
   const worker = FakeWorker.instances[0];
   const pending = engine.analyze("position", 2, () => {});
-  assert.ok(worker.commands.includes("go movetime 20000 depth 20"));
+  assert.ok(worker.commands.includes("go movetime 30000 depth 20"));
   worker.emit("info depth 12 multipv 1 score cp 10 pv e2e4");
   worker.emit("info depth 12 multipv 2 score cp -10 pv d2d4");
   worker.emit("bestmove e2e4");
@@ -52,7 +52,7 @@ test("recovers a complete snapshot when the worker fails to stop and starts a fr
   worker.emit("info depth 11 multipv 1 score cp 10 pv e2e4");
   worker.emit("info depth 11 multipv 2 score cp -10 pv d2d4");
   worker.emit("info depth 12 multipv 1 score cp 15 pv e2e4");
-  t.mock.timers.tick(35000);
+  t.mock.timers.tick(45000);
   const result = await pending;
   assert.equal(result.lines[0].depth, 11);
   assert.equal(result.recovered, true);
@@ -60,7 +60,7 @@ test("recovers a complete snapshot when the worker fails to stop and starts a fr
   const next = engine.analyze("other", 1, () => {});
   await new Promise(resolve => setImmediate(resolve));
   const replacement = FakeWorker.instances[1];
-  assert.ok(replacement.commands.includes("go movetime 20000 depth 20"));
+  assert.ok(replacement.commands.includes("go movetime 30000 depth 20"));
   replacement.emit("info depth 9 score cp 7 pv e7e5");
   replacement.emit("bestmove e7e5");
   assert.equal((await next).lines[0].uci, "e7e5");
@@ -72,7 +72,7 @@ test("reports a stalled worker without a complete snapshot as an error", async t
   const pending = engine.analyze("position", 2, () => {});
   const rejected = assert.rejects(pending, /no completó todas las alternativas/);
   FakeWorker.instances[0].emit("info depth 10 multipv 1 score cp 1 pv e2e4");
-  t.mock.timers.tick(35000);
+  t.mock.timers.tick(45000);
   await rejected;
   assert.equal(FakeWorker.instances[0].terminated, true);
   engine.stop();

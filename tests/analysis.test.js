@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { acceptable, classify, formatScore, groupMoves, optionLabel, parseGame, selectStart, terminalScore, toWhite } from "../src/chess-analysis.js";
 import { engineLines } from "../src/engine.js";
-import { createPdf } from "../src/pdf.js";
+import { createPdf, savePdf } from "../src/pdf.js";
 
 const sample = `[Event "Liga Madrileña 2026-2027"]
 [Site "Expansion"]
@@ -96,4 +96,35 @@ test("creates paginated PDF without truncating long notes", () => {
   const pdf = createPdf({ White: "Enrique", Black: "Ismael", Result: "1-0" }, rows);
   assert.ok(pdf.getNumberOfPages() > 2);
   assert.ok(pdf.output("arraybuffer").byteLength > 1000);
+});
+
+test("saves the PDF through the file picker when writing is permitted", async () => {
+  const bytes = new Blob(["pdf"]);
+  const writes = [];
+  const pdf = { output: () => bytes, save: () => assert.fail("Unexpected download") };
+  const browser = { showSaveFilePicker: async () => ({ createWritable: async () => ({
+    write: async value => writes.push(value), close: async () => writes.push("closed")
+  }) }) };
+  assert.equal(await savePdf(pdf, browser), "PDF guardado.");
+  assert.deepEqual(writes, [bytes, "closed"]);
+});
+
+test("requests a download and reports it if the browser blocks file writing", async () => {
+  const saved = [];
+  const pdf = { save: name => saved.push(name) };
+  const browser = { showSaveFilePicker: async () => ({ createWritable: async () => {
+    throw new DOMException("The request is not allowed", "NotAllowedError");
+  } }) };
+  const message = await savePdf(pdf, browser);
+  assert.deepEqual(saved, ["planilla-ajedrez.pdf"]);
+  assert.match(message, /no se pudo escribir/i);
+  assert.match(message, /vacío/);
+});
+
+test("does not download after cancellation or silently hide other write errors", async () => {
+  const pdf = { save: () => assert.fail("Unexpected download") };
+  const cancelled = { showSaveFilePicker: async () => { throw new DOMException("Cancelled", "AbortError"); } };
+  assert.equal(await savePdf(pdf, cancelled), "Guardado cancelado.");
+  const failed = { showSaveFilePicker: async () => ({ createWritable: async () => { throw new Error("Disco lleno"); } }) };
+  await assert.rejects(savePdf(pdf, failed), /Disco lleno/);
 });

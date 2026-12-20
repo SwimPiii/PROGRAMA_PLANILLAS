@@ -101,10 +101,10 @@ export class Engine {
         this.discardWorker();
         if (!result) finish(new Error("Stockfish no completó todas las alternativas dentro del tiempo disponible."));
         else finish(null, { lines: result, recovered: true });
-      }, 35000);
+      }, 45000);
       this.worker.postMessage(`setoption name MultiPV value ${count}`);
       this.worker.postMessage(`position fen ${fen}`);
-      this.worker.postMessage("go movetime 20000 depth 20");
+      this.worker.postMessage("go movetime 30000 depth 20");
     });
   }
 }

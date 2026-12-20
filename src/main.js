@@ -1,7 +1,7 @@
 import "./style.css";
 import { parseGame, selectStart, legalCount, classify, toWhite, formatScore, optionLabel, terminalScore, groupMoves } from "./chess-analysis.js";
 import { Engine } from "./engine.js";
-import { createPdf } from "./pdf.js";
+import { createPdf, savePdf } from "./pdf.js";
 
 const $ = id => document.getElementById(id);
 let engine = null;
@@ -49,7 +49,6 @@ $("pgn-file").addEventListener("change", async event => {
   try {
     $("pgn").value = await file.text();
     $("error").textContent = "";
-    $("engine-notice").textContent = "";
   } catch (error) {
     $("error").textContent = `No se pudo leer el archivo: ${error.message}`;
   }
@@ -61,6 +60,7 @@ $("cancel").addEventListener("click", () => {
 
 $("analyze").addEventListener("click", async () => {
   $("error").textContent = "";
+  $("engine-notice").textContent = "";
   let parsed;
   let selected;
   try {
@@ -143,22 +143,7 @@ $("pdf").addEventListener("click", async () => {
   $("pdf-status").textContent = "";
   try {
     const pdf = createPdf(game.headers, rows);
-    const filename = "planilla-ajedrez.pdf";
-    if (window.showSaveFilePicker) {
-      try {
-        const handle = await window.showSaveFilePicker({ suggestedName: filename, types: [{ description: "Documento PDF", accept: { "application/pdf": [".pdf"] } }] });
-        const writable = await handle.createWritable();
-        await writable.write(pdf.output("blob"));
-        await writable.close();
-        $("pdf-status").textContent = "PDF guardado.";
-      } catch (error) {
-        if (error.name === "AbortError") $("pdf-status").textContent = "Guardado cancelado.";
-        else throw error;
-      }
-    } else {
-      pdf.save(filename);
-      $("pdf-status").textContent = "PDF enviado a las descargas del navegador.";
-    }
+    $("pdf-status").textContent = await savePdf(pdf);
   } catch (error) {
     $("pdf-status").textContent = `No se pudo generar el PDF: ${error.message}`;
   }
