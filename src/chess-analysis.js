@@ -1,0 +1,73 @@
+import { Chess } from "chess.js";
+
+export function parseGame(pgn) {
+  if (!pgn.trim()) throw new Error("Introduce una partida PGN.");
+  const chess = new Chess();
+  try { chess.loadPgn(pgn); } catch (error) {
+    throw new Error(`No se pudo leer el PGN: ${error.message}`);
+  }
+  const moves = chess.history({ verbose: true });
+  if (!moves.length) throw new Error("El PGN no contiene jugadas.");
+  return { headers: chess.getHeaders(), moves };
+}
+
+export function legalCount(fen) {
+  return new Chess(fen).moves({ verbose: true }).length;
+}
+
+export function uci(move) {
+  return move.from + move.to + (move.promotion || "");
+}
+
+export function selectStart(moves, start) {
+  if (!Number.isSafeInteger(start) || start < 1) throw new Error("Indica un número de jugada inicial válido.");
+  if (!moves.some(move => Number(move.before.split(" ")[5]) >= start)) {
+    throw new Error("La jugada inicial es posterior a la última jugada de la partida.");
+  }
+  return moves.map(move => ({ move, theory: Number(move.before.split(" ")[5]) < start }));
+}
+
+export function toWhite(score, side) {
+  return { type: score.type, value: side === "w" ? score.value : -score.value };
+}
+
+export function formatScore(score) {
+  if (!score) return "—";
+  if (score.type === "mate") return `#${score.value < 0 || Object.is(score.value, -0) ? "-" : "+"}${Math.abs(score.value)}`;
+  return `${score.value >= 0 ? "+" : ""}${(score.value / 100).toFixed(2)}`;
+}
+
+export function acceptable(score) {
+  return score.type === "mate" ? score.value > 0 : score.value > -90;
+}
+
+export function classify(lines, move) {
+  const count = lines.filter(line => acceptable(line.score)).length;
+  const index = lines.findIndex(line => line.uci === uci(move));
+  return { count, rank: index < 0 ? null : index + 1, line: index < 0 ? null : lines[index] };
+}
+
+export function optionLabel(item) {
+  return `${item.rank === null ? "Fuera" : item.rank}/${item.count}`;
+}
+
+export function terminalScore(fen) {
+  const chess = new Chess(fen);
+  if (chess.isCheckmate()) return { type: "mate", value: chess.turn() === "w" ? -0 : 0 };
+  if (chess.isGameOver()) return { type: "cp", value: 0 };
+  return null;
+}
+
+export function groupMoves(moves) {
+  const rows = [];
+  for (const move of moves) {
+    const number = Number(move.before.split(" ")[5]);
+    let row = rows[rows.length - 1];
+    if (!row || row.number !== number || row[move.color]) {
+      row = { number, w: null, b: null, notes: "" };
+      rows.push(row);
+    }
+    row[move.color] = move;
+  }
+  return rows;
+}

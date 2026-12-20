@@ -1,0 +1,68 @@
+import { jsPDF } from "jspdf";
+import { formatScore, optionLabel } from "./chess-analysis.js";
+
+const safe = value => String(value ?? "").replaceAll("—", "-").replaceAll("−", "-").replaceAll("½", "1/2");
+
+export function createPdf(headers, rows) {
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4", compress: true });
+  const width = doc.internal.pageSize.getWidth(), height = doc.internal.pageSize.getHeight();
+  const margin = 8, gap = 4, colWidth = (width - 2 * margin - gap) / 2;
+  const widths = [8, 15, 13, 12, 9, 15, 13, 12, 9, colWidth - 106];
+  const titles = ["Nº", "Blancas", "Ev.", "Opc.", "Prof.", "Negras", "Ev.", "Opc.", "Prof.", "Notas"];
+  let column = 0, y = 0;
+  function header() {
+    doc.setFont("helvetica", "bold").setFontSize(14).setTextColor(25, 39, 68);
+    doc.text("Planilla de análisis de partida de ajedrez", margin, 10);
+    doc.setFont("helvetica", "normal").setFontSize(8);
+    const left = `Blancas: ${headers.White || "-"} (${headers.WhiteElo || "-"})   |   Negras: ${headers.Black || "-"} (${headers.BlackElo || "-"})`;
+    const right = `Fecha: ${headers.Date || "-"}   |   Ritmo: ${headers.TimeControl || "-"}   |   Resultado: ${headers.Result || "*"}`;
+    doc.text(safe(left), margin, 16, { maxWidth: width - 2 * margin });
+    doc.text(safe(right), margin, 21, { maxWidth: width - 2 * margin });
+    doc.text(safe(`Apertura / ECO: ${headers.Opening || "-"} / ${headers.ECO || "-"}   |   Stockfish: hasta 20 s, profundidad objetivo 20`), margin, 26, { maxWidth: width - 2 * margin });
+    doc.text("Ev.: valoración para blancas. Opción: puesto / opciones que aguantan (ventaja rival menor de 0,90).", margin, 31);
+    y = 35;
+  }
+  function tableHeader() {
+    const x = margin + column * (colWidth + gap);
+    doc.setFillColor(36, 61, 127).rect(x, y, colWidth, 6, "F");
+    doc.setFont("helvetica", "bold").setFontSize(6.5).setTextColor(255);
+    let cursor = x;
+    titles.forEach((title, i) => { doc.text(title, cursor + 1, y + 4); cursor += widths[i]; });
+    y += 6;
+  }
+  function newColumn() {
+    if (column === 0) column = 1;
+    else { doc.addPage(); column = 0; header(); }
+    if (column === 1) y = 35;
+    tableHeader();
+  }
+  header();
+  tableHeader();
+  doc.setFontSize(7);
+  for (const row of rows) {
+    const cells = [
+      `${row.number}.`, row.w?.san || "", row.w?.theory ? "Teoría" : row.w ? formatScore(row.w.score) : "", row.w && !row.w.theory ? optionLabel(row.w) : "", row.w && !row.w.theory ? String(row.w.depth) : "",
+      row.b?.san || "", row.b?.theory ? "Teoría" : row.b ? formatScore(row.b.score) : "", row.b && !row.b.theory ? optionLabel(row.b) : "", row.b && !row.b.theory ? String(row.b.depth) : "", row.notes
+    ].map(safe);
+    doc.setFont("helvetica", "normal").setFontSize(7);
+    const wrapped = cells.map((text, i) => doc.splitTextToSize(text || " ", widths[i] - 2));
+    const lines = Math.max(...wrapped.map(parts => parts.length));
+    const maxLines = Math.floor((height - 41 - 8) / 3.2);
+    for (let offset = 0; offset < lines; offset += maxLines) {
+      const count = Math.min(maxLines, lines - offset);
+      const rowHeight = Math.max(6, count * 3.2 + 2);
+      if (y + rowHeight > height - 8) newColumn();
+      const x = margin + column * (colWidth + gap);
+      let cursor = x;
+      doc.setFont("helvetica", "normal").setFontSize(7).setTextColor(24, 35, 54);
+      wrapped.forEach((parts, i) => {
+        doc.setDrawColor(205, 213, 223).rect(cursor, y, widths[i], rowHeight);
+        const segment = parts.slice(offset, offset + count);
+        if (segment.length) doc.text(segment, cursor + 1, y + 3.5, { lineHeightFactor: 1.3 });
+        cursor += widths[i];
+      });
+      y += rowHeight;
+    }
+  }
+  return doc;
+}

@@ -1,0 +1,32 @@
+# Planillas de ajedrez
+
+Aplicación independiente para analizar una partida PGN con Stockfish en el dispositivo y generar una planilla PDF. No utiliza Firebase ni Cloudflare y no sube las partidas a un servidor.
+
+## Uso
+
+Selecciona un archivo PGN o pega una partida, elige desde qué número de jugada analizar y pulsa **Analizar partida**. Las jugadas anteriores de ambos bandos figuran como teoría sin valoración. Se admite una partida por análisis, con comentarios y anotaciones PGN. El motor analiza cada posición hasta completar las seis alternativas disponibles a profundidad 20 o durante un máximo de 20 segundos, lo que suceda antes. Si hay menos de seis jugadas legales, analiza las disponibles. Se muestra la profundidad alcanzada: no se garantiza que llegue a 20 dentro del límite.
+
+La valoración es desde las blancas. La opción indica el puesto de la jugada entre las hasta seis líneas analizadas / cuántas opciones aguantan. Aguantar significa no dejar al rival una ventaja de 0,90 peones o más: para blancas se aceptan valoraciones superiores a −0,90 y para negras inferiores a +0,90. Un mate a favor cuenta como aceptable y uno en contra no. Si ninguna aguanta, la mejor se muestra como `1/0`. Si la jugada no está entre las opciones analizadas, se muestra `Fuera/N` y se analiza la posición resultante durante hasta 20 segundos adicionales para obtener su valoración; no se inventa una clasificación exacta fuera de las seis opciones. La profundidad mostrada corresponde al análisis de alternativas, no al análisis adicional.
+
+Al finalizar, añade notas por fila y genera el PDF. El diseño mantiene dos columnas como la plantilla, pero reparte automáticamente las filas y las notas extensas entre páginas para que no se corten. Si el navegador permite elegir archivo de destino, aparece el selector; si no, el PDF se descarga según su configuración. Los resultados y notas están solo en la memoria de la página: no cierres ni recargues antes de guardar el PDF.
+
+El análisis es intensivo y puede tardar muchos minutos. Mantén la pestaña abierta y el dispositivo conectado a la corriente. Los navegadores móviles pueden suspender las pestañas en segundo plano. El botón **Cancelar análisis** detiene el motor. Si no se completa ninguna profundidad con todas las opciones, se muestra un error en lugar de dar una valoración incompleta.
+
+## Desarrollo
+
+Con Node.js 20.19+ o 22.12+:
+
+```sh
+npm ci
+npm test
+npm run build
+npm run dev
+```
+
+La aplicación se sirve por HTTP; no se debe abrir el HTML directamente con `file://`. El flujo de GitHub Actions construye y publica `dist` en GitHub Pages cuando Pages está configurado con origen **GitHub Actions**.
+
+## Componentes
+
+- [Stockfish.js ddugovic-250718](https://github.com/lichess-org/stockfish.js/tree/ddugovic-250718), motor distribuido en `public/engine` bajo GPLv3; licencia completa en `public/engine/COPYING.txt`.
+- [chess.js](https://github.com/jhlywa/chess.js) para PGN y reglas de ajedrez.
+- [jsPDF](https://github.com/parallax/jsPDF) para la creación local del PDF.
