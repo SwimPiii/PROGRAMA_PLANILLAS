@@ -65,7 +65,7 @@ $("analyze").addEventListener("click", async () => {
   let selected;
   try {
     parsed = parseGame($("pgn").value);
-    selected = selectStart(parsed.moves, Number($("start-move").value));
+    selected = selectStart(parsed.moves, Number($("start-move").value), $("start-side").value);
   } catch (error) {
     $("error").textContent = error.message;
     return;
@@ -78,6 +78,7 @@ $("analyze").addEventListener("click", async () => {
   $("pgn").disabled = true;
   $("pgn-file").disabled = true;
   $("start-move").disabled = true;
+  $("start-side").disabled = true;
   $("cancel").hidden = false;
   $("progress-box").hidden = false;
   const total = selected.filter(item => !item.theory).length;
@@ -135,6 +136,7 @@ $("analyze").addEventListener("click", async () => {
     $("pgn").disabled = false;
     $("pgn-file").disabled = false;
     $("start-move").disabled = false;
+    $("start-side").disabled = false;
     $("cancel").hidden = true;
   }
 });

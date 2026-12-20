@@ -19,12 +19,17 @@ export function uci(move) {
   return move.from + move.to + (move.promotion || "");
 }
 
-export function selectStart(moves, start) {
+export function selectStart(moves, start, side = "w") {
   if (!Number.isSafeInteger(start) || start < 1) throw new Error("Indica un número de jugada inicial válido.");
-  if (!moves.some(move => Number(move.before.split(" ")[5]) >= start)) {
+  if (!["w", "b"].includes(side)) throw new Error("Indica un bando inicial válido.");
+  const selected = moves.map(move => {
+    const number = Number(move.before.split(" ")[5]);
+    return { move, theory: number < start || (number === start && side === "b" && move.color === "w") };
+  });
+  if (!selected.some(item => !item.theory)) {
     throw new Error("La jugada inicial es posterior a la última jugada de la partida.");
   }
-  return moves.map(move => ({ move, theory: Number(move.before.split(" ")[5]) < start }));
+  return selected;
 }
 
 export function toWhite(score, side) {

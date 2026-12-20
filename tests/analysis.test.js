@@ -48,6 +48,25 @@ test("marks both sides before the selected move as theory and validates the boun
   assert.equal(selectStart(moves, 1).filter(item => item.theory).length, 0);
 });
 
+test("can start with Black after treating White's move in the same turn as theory", () => {
+  const moves = parseGame(sample).moves;
+  const white = selectStart(moves, 10, "w");
+  const black = selectStart(moves, 10, "b");
+  assert.equal(white.filter(item => item.theory).length, 18);
+  assert.equal(white[18].move.san, "bxc3");
+  assert.equal(white[18].theory, false);
+  assert.equal(black.filter(item => item.theory).length, 19);
+  assert.equal(black[18].move.san, "bxc3");
+  assert.equal(black[18].theory, true);
+  assert.equal(black[19].move.san, "O-O");
+  assert.equal(black[19].theory, false);
+  assert.throws(() => selectStart(parseGame("1. e4 *").moves, 1, "b"), /posterior/);
+  assert.throws(() => selectStart(moves, 1, "invalid"), /bando/);
+  const blackStart = parseGame('[SetUp "1"]\n[FEN "4k3/8/8/8/8/8/4P3/4K3 b - - 0 12"]\n\n12... Kf7 *').moves;
+  assert.equal(selectStart(blackStart, 12, "b")[0].theory, false);
+  assert.equal(selectStart(blackStart, 12, "w")[0].theory, false);
+});
+
 test("counts only positions that stay short of a 0.90 pawn disadvantage to the mover", () => {
   assert.equal(acceptable(cp(-89)), true);
   assert.equal(acceptable(cp(-90)), false);
