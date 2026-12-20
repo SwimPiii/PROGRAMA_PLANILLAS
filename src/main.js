@@ -1,5 +1,5 @@
 import "./style.css";
-import { parseGame, selectStart, legalCount, classify, toWhite, formatScore, optionLabel, terminalScore, groupMoves } from "./chess-analysis.js";
+import { parseGame, selectStart, legalCount, classify, toWhite, formatScore, optionLabel, terminalScore, groupMoves, optionSummary, optionPercent } from "./chess-analysis.js";
 import { Engine } from "./engine.js";
 import { createPdf, savePdf } from "./pdf.js";
 
@@ -24,6 +24,16 @@ function describeMove(row, move) {
 function render() {
   const h = game.headers;
   $("metadata").textContent = `${h.White || "Blancas"} (${h.WhiteElo || "—"}) — ${h.Black || "Negras"} (${h.BlackElo || "—"}) · ${h.Date || "Fecha desconocida"} · ${h.Result || "*"} · ${h.TimeControl || "Ritmo no indicado"} · ${h.ECO || "ECO no indicado"}`;
+  const summary = optionSummary(rows);
+  $("summary-rows").replaceChildren();
+  for (const [side, label, name] of [["w", "Blancas", h.White], ["b", "Negras", h.Black]]) {
+    const result = summary[side];
+    const tr = document.createElement("tr");
+    cell(tr, `${label}${name ? ` · ${name}` : ""}`);
+    cell(tr, String(result.total));
+    for (const count of result.counts) cell(tr, optionPercent(count, result.total));
+    $("summary-rows").append(tr);
+  }
   $("rows").replaceChildren();
   for (const item of rows) {
     const tr = document.createElement("tr");

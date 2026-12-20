@@ -76,3 +76,24 @@ export function groupMoves(moves) {
   }
   return rows;
 }
+
+export function optionSummary(rows) {
+  const summary = Object.fromEntries(["w", "b"].map(side => [side, { total: 0, counts: Array(7).fill(0) }]));
+  for (const row of rows) {
+    for (const side of ["w", "b"]) {
+      const move = row[side];
+      if (!move || move.theory) continue;
+      if (move.rank !== null && (!Number.isInteger(move.rank) || move.rank < 1 || move.rank > 6)) {
+        throw new Error("La clasificación de una jugada analizada no es válida.");
+      }
+      const result = summary[side];
+      result.total++;
+      result.counts[move.rank === null ? 6 : move.rank - 1]++;
+    }
+  }
+  return summary;
+}
+
+export function optionPercent(count, total) {
+  return total ? `${(count * 100 / total).toFixed(1)} %` : "—";
+}

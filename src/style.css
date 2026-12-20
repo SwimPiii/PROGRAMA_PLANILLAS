@@ -27,6 +27,7 @@ button.secondary{color:#eef4ee;background:#45594a}
 progress{width:100%;accent-color:#b8ec86}
 .table-wrap{overflow-x:auto;border-radius:8px}
 table{width:100%;border-collapse:collapse;min-width:920px;font-size:.85rem;background:#eef3ed;color:#17231b}
+.summary-table{min-width:650px;margin-bottom:20px}
 th{background:#243d7f;color:#fff;text-align:left}th,td{border:1px solid #c9d4ce;padding:7px;vertical-align:top}
 td textarea{min-width:160px;color:#17231b;background:white;font-size:.84rem}
 footer{text-align:center;color:#aebfb1;font-size:.78rem;margin:32px 0}

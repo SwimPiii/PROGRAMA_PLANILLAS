@@ -1,5 +1,5 @@
 import { jsPDF } from "jspdf";
-import { formatScore, optionLabel } from "./chess-analysis.js";
+import { formatScore, optionLabel, optionSummary, optionPercent } from "./chess-analysis.js";
 
 const safe = value => String(value ?? "").replaceAll("—", "-").replaceAll("−", "-").replaceAll("½", "1/2");
 
@@ -84,5 +84,32 @@ export function createPdf(headers, rows) {
       y += rowHeight;
     }
   }
+  doc.addPage();
+  doc.setFont("helvetica", "bold").setFontSize(14).setTextColor(25, 39, 68);
+  doc.text("Resumen de opciones por jugador", margin, 14);
+  doc.setFont("helvetica", "normal").setFontSize(9);
+  doc.text("Porcentaje de jugadas analizadas de cada jugador; la teoría no se incluye.", margin, 21);
+  doc.text("Fuera: jugada no incluida entre las alternativas analizadas. Redondeado a una décima.", margin, 26);
+  const summary = optionSummary(rows);
+  const summaryWidths = [68, 23, 24, 24, 24, 24, 24, 24, 24];
+  const summaryTitles = ["Jugador", "Jugadas", "1a", "2a", "3a", "4a", "5a", "6a", "Fuera"];
+  const summaryRows = [
+    summaryTitles,
+    ...[["w", "Blancas", headers.White], ["b", "Negras", headers.Black]].map(([side, label, name]) => {
+      const result = summary[side];
+      return [`${label}${name ? ` - ${name}` : ""}`, String(result.total),
+        ...result.counts.map(count => optionPercent(count, result.total))];
+    })
+  ];
+  summaryRows.forEach((cells, rowIndex) => {
+    let x = margin;
+    const y = 31 + rowIndex * 9;
+    doc.setFont("helvetica", rowIndex === 0 ? "bold" : "normal").setFontSize(8);
+    cells.forEach((text, index) => {
+      doc.setDrawColor(205, 213, 223).rect(x, y, summaryWidths[index], 9);
+      doc.text(safe(text), x + 1, y + 5.5, { maxWidth: summaryWidths[index] - 2 });
+      x += summaryWidths[index];
+    });
+  });
   return doc;
 }

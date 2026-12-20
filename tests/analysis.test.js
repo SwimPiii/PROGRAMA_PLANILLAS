@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acceptable, classify, formatScore, groupMoves, optionLabel, parseGame, selectStart, terminalScore, toWhite } from "../src/chess-analysis.js";
+import { acceptable, classify, formatScore, groupMoves, optionLabel, optionSummary, optionPercent, parseGame, selectStart, terminalScore, toWhite } from "../src/chess-analysis.js";
 import { engineLines } from "../src/engine.js";
 import { createPdf, savePdf } from "../src/pdf.js";
 
@@ -24,6 +24,21 @@ Kc8 34. Kb3 Kb7 35. Kb4 Bb8 $2 36. a5 $9 Bc7 $6 37. Bc5 Kb8 $2 38. h4 Kc8 39. Be
 40. h5 $1 Bd8 41. Bc5 $2 Bc7 42. Be7 Bb8 43. Nb6+ Nxb6 $2 44. axb6 Kb7 1-0`;
 const cp = value => ({ type: "cp", value });
 const line = (uci, value) => ({ uci, score: cp(value), depth: 20 });
+
+test("summarizes each side separately, excluding theory and counting outside the analyzed options", () => {
+  const rows = [
+    { w: { theory: true }, b: { rank: 1 } },
+    { w: { rank: 1 }, b: { rank: null } },
+    { w: { rank: 2 }, b: { rank: 6 } },
+    { w: { rank: null }, b: null }
+  ];
+  const result = optionSummary(rows);
+  assert.deepEqual(result.w, { total: 3, counts: [1, 1, 0, 0, 0, 0, 1] });
+  assert.deepEqual(result.b, { total: 3, counts: [1, 0, 0, 0, 0, 1, 1] });
+  assert.equal(optionPercent(result.w.counts[0], result.w.total), "33.3 %");
+  assert.equal(optionPercent(0, 0), "—");
+  assert.throws(() => optionSummary([{ w: { rank: 7 } }]), /no es válida/);
+});
 
 test("reads the supplied annotated PGN and preserves metadata and all 88 half-moves", () => {
   const game = parseGame(sample);
@@ -115,6 +130,11 @@ test("creates paginated PDF without truncating long notes", () => {
   const pdf = createPdf({ White: "Enrique", Black: "Ismael", Result: "1-0" }, rows);
   assert.ok(pdf.getNumberOfPages() > 2);
   assert.ok(pdf.output("arraybuffer").byteLength > 1000);
+  const lastPage = pdf.internal.pages[pdf.getNumberOfPages()].join("\n");
+  assert.match(lastPage, /Resumen de opciones por jugador/);
+  assert.match(lastPage, /100.0 %/);
+  assert.match(lastPage, /Enrique/);
+  assert.match(lastPage, /Ismael/);
 });
 
 test("saves the PDF through the file picker when writing is permitted", async () => {
