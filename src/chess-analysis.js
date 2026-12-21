@@ -78,7 +78,9 @@ export function groupMoves(moves) {
 }
 
 export function optionSummary(rows) {
-  const summary = Object.fromEntries(["w", "b"].map(side => [side, { total: 0, counts: Array(7).fill(0) }]));
+  const summary = Object.fromEntries(["w", "b"].map(side => [side, {
+    total: 0, counts: Array(7).fill(0), available: Array(7).fill(0)
+  }]));
   for (const row of rows) {
     for (const side of ["w", "b"]) {
       const move = row[side];
@@ -86,9 +88,13 @@ export function optionSummary(rows) {
       if (move.rank !== null && (!Number.isInteger(move.rank) || move.rank < 1 || move.rank > 6)) {
         throw new Error("La clasificación de una jugada analizada no es válida.");
       }
+      if (!Number.isInteger(move.count) || move.count < 0 || move.count > 6) {
+        throw new Error("El número de opciones analizadas que aguantan no es válido.");
+      }
       const result = summary[side];
       result.total++;
       result.counts[move.rank === null ? 6 : move.rank - 1]++;
+      result.available[move.count]++;
     }
   }
   return summary;
@@ -96,4 +102,8 @@ export function optionSummary(rows) {
 
 export function optionPercent(count, total) {
   return total ? `${(count * 100 / total).toFixed(1)} %` : "—";
+}
+
+export function optionCountPercent(count, total) {
+  return `${count} - ${optionPercent(count, total)}`;
 }

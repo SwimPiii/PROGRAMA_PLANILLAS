@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acceptable, classify, formatScore, groupMoves, optionLabel, optionSummary, optionPercent, parseGame, selectStart, terminalScore, toWhite } from "../src/chess-analysis.js";
+import { acceptable, classify, formatScore, groupMoves, optionLabel, optionSummary, optionCountPercent, parseGame, selectStart, terminalScore, toWhite } from "../src/chess-analysis.js";
 import { engineLines } from "../src/engine.js";
 import { createPdf, savePdf } from "../src/pdf.js";
 
@@ -27,17 +27,19 @@ const line = (uci, value) => ({ uci, score: cp(value), depth: 20 });
 
 test("summarizes each side separately, excluding theory and counting outside the analyzed options", () => {
   const rows = [
-    { w: { theory: true }, b: { rank: 1 } },
-    { w: { rank: 1 }, b: { rank: null } },
-    { w: { rank: 2 }, b: { rank: 6 } },
-    { w: { rank: null }, b: null }
+    { w: { theory: true }, b: { rank: 1, count: 6 } },
+    { w: { rank: 1, count: 0 }, b: { rank: null, count: 5 } },
+    { w: { rank: 2, count: 1 }, b: { rank: 6, count: 4 } },
+    { w: { rank: null, count: 2 }, b: { rank: 3, count: 3 } }
   ];
   const result = optionSummary(rows);
-  assert.deepEqual(result.w, { total: 3, counts: [1, 1, 0, 0, 0, 0, 1] });
-  assert.deepEqual(result.b, { total: 3, counts: [1, 0, 0, 0, 0, 1, 1] });
-  assert.equal(optionPercent(result.w.counts[0], result.w.total), "33.3 %");
-  assert.equal(optionPercent(0, 0), "—");
+  assert.deepEqual(result.w, { total: 3, counts: [1, 1, 0, 0, 0, 0, 1], available: [1, 1, 1, 0, 0, 0, 0] });
+  assert.deepEqual(result.b, { total: 4, counts: [1, 0, 1, 0, 0, 1, 1], available: [0, 0, 0, 1, 1, 1, 1] });
+  assert.equal(optionCountPercent(result.w.counts[0], result.w.total), "1 - 33.3 %");
+  assert.equal(optionCountPercent(0, 0), "0 - —");
+  assert.deepEqual(optionSummary([{ w: { theory: true }, b: null }]).w.available, [0, 0, 0, 0, 0, 0, 0]);
   assert.throws(() => optionSummary([{ w: { rank: 7 } }]), /no es válida/);
+  assert.throws(() => optionSummary([{ w: { rank: 1, count: -1 } }]), /no es válido/);
 });
 
 test("reads the supplied annotated PGN and preserves metadata and all 88 half-moves", () => {
@@ -132,7 +134,9 @@ test("creates paginated PDF without truncating long notes", () => {
   assert.ok(pdf.output("arraybuffer").byteLength > 1000);
   const lastPage = pdf.internal.pages[pdf.getNumberOfPages()].join("\n");
   assert.match(lastPage, /Resumen de opciones por jugador/);
-  assert.match(lastPage, /100.0 %/);
+  assert.match(lastPage, /44 - 100.0 %/);
+  assert.match(lastPage, /Opciones que aguantan por posición/);
+  assert.match(lastPage, /6 o más/);
   assert.match(lastPage, /Enrique/);
   assert.match(lastPage, /Ismael/);
 });
