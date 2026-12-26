@@ -29,7 +29,7 @@ La aplicación se sirve por HTTP; no se debe abrir el HTML directamente con `fil
 
 ## Componentes
 
-- [Stockfish.js ddugovic-250718](https://github.com/lichess-org/stockfish.js/tree/ddugovic-250718), motor distribuido en `public/engine` bajo GPLv3; licencia completa en `public/engine/COPYING.txt`.
+- [Stockfish.js 19 Lite WASM single-threaded, v19.0.2](https://github.com/nmrugg/stockfish.js/tree/v19.0.2), el mismo motor y archivos JS/WASM de Estudio de ajedrez; licencia GPLv3 completa en `public/engine/COPYING.txt`. Los archivos antiguos no se cargan en esta versión. Los límites de análisis no cambian.
 - [chess.js](https://github.com/jhlywa/chess.js) para PGN y reglas de ajedrez.
 - [jsPDF](https://github.com/parallax/jsPDF) para la creación local del PDF.
 

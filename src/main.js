@@ -119,7 +119,7 @@ $("analyze").addEventListener("click", async () => {
   $("progress").value = 0;
   $("progress-text").textContent = "Iniciando Stockfish…";
   try {
-    engine = new Engine(`${import.meta.env.BASE_URL}engine/stockfish.js`);
+    engine = new Engine(`${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`);
     await engine.init();
     const analyzed = [];
     let completed = 0;

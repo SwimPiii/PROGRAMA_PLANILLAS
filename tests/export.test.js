@@ -55,6 +55,8 @@ test("exports all half-moves, actual and best alternatives, white scores, notes 
   rows[0].notes = "Mi nota";
   const output = createGameExport(headers, rows, metadata, "2026-12-26T08:03:00Z");
   assert.equal(output.schema, "mister-chess-game-analysis");
+  assert.equal(output.settings.enginePackageVersion, "19.0.2");
+  assert.equal(output.settings.engineBuild, "engine/stockfish-19-lite-single.js");
   assert.equal(output.pgn, metadata.pgn);
   assert.equal(output.moveCount, 3);
   assert.equal(output.moves[0].analysis, null);

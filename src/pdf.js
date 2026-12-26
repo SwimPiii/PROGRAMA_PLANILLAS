@@ -38,7 +38,7 @@ export function createPdf(headers, rows) {
     const right = `Fecha: ${headers.Date || "-"}   |   Ritmo: ${headers.TimeControl || "-"}   |   Resultado: ${headers.Result || "*"}`;
     doc.text(safe(left), margin, 16, { maxWidth: width - 2 * margin });
     doc.text(safe(right), margin, 21, { maxWidth: width - 2 * margin });
-    doc.text(safe(`Apertura / ECO: ${headers.Opening || "-"} / ${headers.ECO || "-"}   |   Stockfish: hasta 30 s, profundidad objetivo 20`), margin, 26, { maxWidth: width - 2 * margin });
+    doc.text(safe(`Apertura / ECO: ${headers.Opening || "-"} / ${headers.ECO || "-"}   |   Stockfish 19 Lite: hasta 30 s, profundidad objetivo 20`), margin, 26, { maxWidth: width - 2 * margin });
     doc.text("Ev.: valoración para blancas. Opción: puesto / opciones que aguantan (ventaja rival menor de 0,90).", margin, 31);
     doc.text("M (segunda linea de Opc.): opciones dentro de 0,30 / 0,50 de la mejor; 6+ = seis o mas.", margin, 35);
     y = 39;
