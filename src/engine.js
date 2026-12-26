@@ -15,7 +15,7 @@ export function engineLines(count) {
           index < 1 || index > count || !Number.isInteger(value)) return;
       if (nextDepth < depth) return;
       if (nextDepth > depth) { depth = nextDepth; pending = new Map(); }
-      pending.set(index, { uci: parts[p + 1], score: { type: parts[s + 1], value }, depth });
+      pending.set(index, { uci: parts[p + 1], score: { type: parts[s + 1], value }, depth, pv: parts.slice(p + 1).filter(move => /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) });
       if (pending.size === count) complete = Array.from({ length: count }, (_, i) => pending.get(i + 1));
     },
     result() { return complete; }
@@ -27,12 +27,14 @@ export class Engine {
     this.url = url;
     this.waiter = null;
     this.failed = null;
+    this.name = null;
     this.createWorker();
   }
   createWorker() {
     this.worker = new Worker(this.url);
     this.worker.onmessage = event => {
       for (const line of String(event.data).split(/\r?\n/)) {
+        if (line.startsWith("id name ")) this.name = line.slice(8).trim();
         if (this.waiter) this.waiter.line(line);
       }
     };

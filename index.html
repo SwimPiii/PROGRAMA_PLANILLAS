@@ -45,12 +45,20 @@
         <div class="table-wrap">
           <table class="summary-table"><thead><tr><th>Jugador</th><th>Jugadas</th><th>6 o más</th><th>5</th><th>4</th><th>3</th><th>2</th><th>1</th><th>0</th></tr></thead><tbody id="available-rows"></tbody></table>
         </div>
+        <h3>Margen de maniobra respecto a la mejor jugada</h3>
+        <p class="hint">Cuántas posiciones tenían 1–6 alternativas a menos de o igual a 0,30 / 0,50 peones de la mejor opción del jugador, incluso si ya estaba peor. Se evalúan las mismas seis líneas; 6 o más indica que podría haber otras. Los mates del mismo signo cuentan como el mismo desenlace, sin convertir distancias de mate en peones. No es una medida directa de dificultad humana.</p>
         <div class="table-wrap">
-          <table><thead><tr><th>Nº</th><th>Blancas</th><th>Ev.</th><th>Opción</th><th>Prof.</th><th>Negras</th><th>Ev.</th><th>Opción</th><th>Prof.</th><th>Notas</th></tr></thead><tbody id="rows"></tbody></table>
+          <table class="summary-table"><thead><tr><th>Jugador</th><th>Margen</th><th>Jugadas</th><th>6 o más</th><th>5</th><th>4</th><th>3</th><th>2</th><th>1</th></tr></thead><tbody id="relative-rows"></tbody></table>
         </div>
-        <div class="actions"><button id="pdf" type="button">Generar PDF</button></div>
+        <p class="hint">M30/50: número de opciones dentro de cada margen (0,30 / 0,50); 6+ = todas las seis analizadas, con más jugadas legales.</p>
+        <div class="table-wrap">
+          <table><thead><tr><th>Nº</th><th>Blancas</th><th>Ev.</th><th>Opción</th><th>M30/50</th><th>Prof.</th><th>Negras</th><th>Ev.</th><th>Opción</th><th>M30/50</th><th>Prof.</th><th>Notas</th></tr></thead><tbody id="rows"></tbody></table>
+        </div>
+        <div class="actions"><button id="pdf" type="button">Generar PDF</button><button id="json" class="secondary" type="button">Exportar análisis (JSON)</button></div>
         <p class="hint">El navegador solicitará dónde guardarlo si ofrece esa función; en caso contrario usará sus descargas habituales.</p>
         <p id="pdf-status" aria-live="polite"></p>
+        <p id="json-status" aria-live="polite"></p>
+        <p class="hint">El JSON incluye el PGN, los comentarios, las posiciones y las variantes del motor. Se descarga en tu dispositivo; no se envía automáticamente.</p>
       </section>
     </main>
     <footer>Stockfish analiza en tu dispositivo. Ninguna valoración garantiza el resultado de la partida.</footer>

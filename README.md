@@ -32,3 +32,10 @@ La aplicación se sirve por HTTP; no se debe abrir el HTML directamente con `fil
 - [Stockfish.js ddugovic-250718](https://github.com/lichess-org/stockfish.js/tree/ddugovic-250718), motor distribuido en `public/engine` bajo GPLv3; licencia completa en `public/engine/COPYING.txt`.
 - [chess.js](https://github.com/jhlywa/chess.js) para PGN y reglas de ajedrez.
 - [jsPDF](https://github.com/parallax/jsPDF) para la creación local del PDF.
+
+
+### Margen de maniobra y exportación para el entrenador
+
+La columna **M30/50** muestra cuántas de las alternativas analizadas quedan a 0,30 y 0,50 peones o menos de la mejor jugada del bando que mueve. Ejemplo: `1/3` significa una opción dentro de 0,30 y tres dentro de 0,50. Esto conserva la métrica original de opciones que aguantan y mide la restricción relativa incluso cuando el bando ya está peor. Los mates del mismo signo cuentan como el mismo desenlace sin convertir su distancia en centipeones. Se mantienen los límites actuales de 30 segundos, profundidad 20 y hasta seis alternativas; los recuentos se limitan a las líneas calculadas, no miden dificultad humana por sí solos. El cuadro de distribución aparece en la web y en el PDF.
+
+**Exportar análisis (JSON)** descarga localmente el PGN original, sus cabeceras, las anotaciones, el inicio del análisis, las posiciones FEN antes y después, el turno, la jugada real, las alternativas y sus variantes UCI, las valoraciones desde blancas, la profundidad y la fuente de la evaluación, los recuentos absolutos y relativos y los resúmenes por jugador. Las jugadas teóricas se exportan sin inventar valoraciones. Las pérdidas de centipeones comparables solo se informan cuando ambas valoraciones proceden del mismo análisis de alternativas; para jugadas fuera de MultiPV la evaluación es de una búsqueda separada y se marca expresamente. No se envía ningún archivo automáticamente.

@@ -52,6 +52,47 @@ export function classify(lines, move) {
   return { count, rank: index < 0 ? null : index + 1, line: index < 0 ? null : lines[index] };
 }
 
+// Scores here are from the side to move. Mate distances are not centipawns.
+export const RELATIVE_THRESHOLDS = [30, 50];
+
+export function withinMargin(best, candidate, tolerance) {
+  if (best.type === "cp" && candidate.type === "cp") return best.value - candidate.value <= tolerance;
+  if (best.type === "mate" && candidate.type === "mate") return Math.sign(best.value) === Math.sign(candidate.value);
+  return false;
+}
+
+export function relativeOptions(lines) {
+  if (!lines.length) throw new Error("Faltan alternativas para calcular el margen.");
+  return Object.fromEntries(RELATIVE_THRESHOLDS.map(tolerance => [tolerance,
+    lines.filter(line => withinMargin(lines[0].score, line.score, tolerance)).length]));
+}
+
+export function relativeLabel(move) {
+  if (!move?.relative) return "—";
+  return RELATIVE_THRESHOLDS.map(tolerance => {
+    const count = move.relative[tolerance];
+    return String(count) + (count === 6 && move.legalMoves > 6 ? "+" : "");
+  }).join("/");
+}
+
+export function relativeSummary(rows) {
+  const summary = Object.fromEntries(["w", "b"].map(side => [side, {
+    total: 0, within30: Array(7).fill(0), within50: Array(7).fill(0)
+  }]));
+  for (const row of rows) for (const side of ["w", "b"]) {
+    const move = row[side];
+    if (!move || move.theory || !move.relative) continue;
+    const counts = RELATIVE_THRESHOLDS.map(t => move.relative[t]);
+    if (counts.some(n => !Number.isInteger(n) || n < 1 || n > 6) || counts[0] > counts[1]) {
+      throw new Error("El margen de maniobra de una jugada no es válido.");
+    }
+    summary[side].total++;
+    summary[side].within30[counts[0]]++;
+    summary[side].within50[counts[1]]++;
+  }
+  return summary;
+}
+
 export function optionLabel(item) {
   return `${item.rank === null ? "Fuera" : item.rank}/${item.count}`;
 }
